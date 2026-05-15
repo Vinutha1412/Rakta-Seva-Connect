@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // User Profile Validation
+    function isValidUser(data) {
+      return data.get('name', '') is string && data.get('name', '').size() <= 100 &&
+             (data.get('bloodGroup', 'O+') in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']) &&
+             (data.get('location', null) == null || data.get('location', null) is map) &&
+             (data.get('availabilityStatus', true) is bool) &&
+             (data.get('uid', '') == request.auth.uid || !data.keys().hasAny(['uid']));
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'location', 'availabilityStatus', 'lastDonationDate', 
+          'fcmToken', 'phoneNumber', 'donationHistory', 'preferredPlace', 
+          'preferredTime', 'language', 'address', 'uid', 'bloodGroup'
+        ])
+      );
+    }
+
+    // Request Validation
+    function isValidRequest(data) {
+      return data.keys().hasAll(['requesterUid', 'requesterName', 'bloodGroup', 'hospitalName', 'location', 'urgency', 'status', 'createdAt', 'acceptedBy']) &&
+             data.requesterUid == request.auth.uid &&
+             data.status in ['OPEN', 'CLOSED', 'FULFILLED'] &&
+             data.createdAt == request.time &&
+             data.acceptedBy is list;
+    }
+
+    match /requests/{requestId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidRequest(request.resource.data);
+      allow update: if isSignedIn() && (
+        // Requester can close the request
+        (isOwner(resource.data.requesterUid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])) ||
+        // Donor can accept the request
+        (request.resource.data.acceptedBy.size() > resource.data.acceptedBy.size() && 
+         request.resource.data.acceptedBy.hasAll(resource.data.acceptedBy) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acceptedBy']) &&
+         request.auth.uid in request.resource.data.acceptedBy)
+      );
+    }
+  }
+}

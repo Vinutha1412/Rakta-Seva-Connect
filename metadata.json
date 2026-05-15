@@ -1,0 +1,10 @@
+{
+  "name": "Rakta Seva Connect",
+  "description": "A life-saving blood donation platform connecting hospitals and donors in real-time with location-based alerts and eligibility tracking.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API",
+    "real-time notifications",
+    "geospatial filtering"
+  ]
+}

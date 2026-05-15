@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Public and private donor profile details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "bloodGroup": { "type": "string", "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] },
+        "location": { "type": "object", "description": "GeoPoint {lat, lng}" },
+        "lastDonationDate": { "type": "string", "format": "date-time" },
+        "availabilityStatus": { "type": "boolean" },
+        "isEligible": { "type": "boolean" },
+        "phoneNumber": { "type": "string" },
+        "fcmToken": { "type": "string" }
+      },
+      "required": ["name", "bloodGroup", "location"]
+    },
+    "BloodRequest": {
+      "title": "Emergency Blood Request",
+      "description": "Active requests from hospitals or users",
+      "type": "object",
+      "properties": {
+        "requesterUid": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "hospitalName": { "type": "string" },
+        "location": { "type": "object" },
+        "urgency": { "type": "string", "enum": ["HIGH", "NORMAL"] },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED", "FULFILLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "acceptedBy": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["requesterUid", "bloodGroup", "hospitalName", "location", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Donor profile"
+    },
+    "/requests/{requestId}": {
+      "schema": "BloodRequest",
+      "description": "Emergency blood requests"
+    }
+  }
+}
